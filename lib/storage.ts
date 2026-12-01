@@ -1,11 +1,15 @@
 import { env } from "cloudflare:workers";
-import demoBank from "../data/questions.json";
+import initialBank from "../data/study-bank.json";
 import { applyAction, emptyState, type Question, type State, type Action } from "./engine";
 export function database() { if (!env.DB) throw new Error("数据库尚未连接"); return env.DB; }
 export async function getBank(): Promise<Question[]> {
  const db = database();
  const seeded = await db.prepare("SELECT value FROM metadata WHERE key='seeded'").first();
- if (!seeded) await db.batch([...demoBank.map(q => db.prepare("INSERT INTO questions (id,payload) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM metadata WHERE key='seeded') ON CONFLICT(id) DO NOTHING").bind(q.id,JSON.stringify(q))), db.prepare("INSERT OR IGNORE INTO metadata(key,value) VALUES('seeded','1')")]);
+ if (!seeded) {
+   // Small resumable batches keep first-run initialization within D1 request limits.
+   for (let i=0;i<initialBank.length;i+=80) await db.batch(initialBank.slice(i,i+80).map(q => db.prepare("INSERT INTO questions (id,payload) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM metadata WHERE key='seeded') ON CONFLICT(id) DO NOTHING").bind(q.id,JSON.stringify(q))));
+   await db.prepare("INSERT OR IGNORE INTO metadata(key,value) VALUES('seeded','1')").run();
+ }
  const result = await db.prepare("SELECT payload FROM questions ORDER BY id").all<{payload:string}>();
  return result.results.map(q => JSON.parse(q.payload));
 }

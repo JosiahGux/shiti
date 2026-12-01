@@ -1,5 +1,5 @@
 export type Option = { id: string; text: string; explanation: string };
-export type Question = { id: string; title: string; category: string; type: "single" | "multiple"; options: Option[]; answer: string[]; explanation: string; source: string; demo?: boolean };
+export type Question = { id: string; title: string; category: string; type: "single" | "multiple"; options: Option[]; answer: string[]; explanation: string; source: string; project?: string; sources?: { file: string; page: number; section?: string }[]; revision?: number; demo?: boolean };
 export type Stat = { total: number; correct: number; wrong: number; lastAt: string; mistake: boolean };
 export type Answer = { selected: string[]; correct: boolean; at: string };
 export type Session = { id: string; mode: string; ids: string[]; index: number; draft: string[]; answers: Record<string, Answer>; date: string; createdAt: string };
