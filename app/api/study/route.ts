@@ -1,15 +1,15 @@
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getStudyUser, sameOrigin } from "../../../lib/auth";
 import { getBank, readState, mutate } from "../../../lib/storage";
 export const dynamic="force-dynamic";
 const headers = {"Cache-Control":"no-store"};
 export async function GET() {
- const user=await getChatGPTUser(); if(!user) return Response.json({error:"请先登录"},{status:401,headers});
+ const user=await getStudyUser(); if(!user) return Response.json({error:"请先登录"},{status:401,headers});
  try { const bank=await getBank(); return Response.json({bank,...await readState(user.userId)},{headers}); }
  catch(e) { console.error(e); return Response.json({error:"无法读取数据库，请稍后重试"},{status:503,headers}); }
 }
 export async function POST(request:Request) {
- const user=await getChatGPTUser(); if(!user) return Response.json({error:"请先登录"},{status:401,headers});
- if(request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) return Response.json({error:"请求来源不匹配"},{status:403});
+ const user=await getStudyUser(); if(!user) return Response.json({error:"请先登录"},{status:401,headers});
+ if(!sameOrigin(request)) return Response.json({error:"请求来源不匹配"},{status:403});
  try {
    const text=await request.text(); if(text.length>30000) return Response.json({error:"请求过大"},{status:413});
    const {id,action}=JSON.parse(text);

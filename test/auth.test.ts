@@ -1,0 +1,6 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {passwordHash,verifyPassword,makeSession,validSession,equalSecret,randomHex} from "../lib/auth-crypto.ts";
+test("密码只保存带随机 salt 的派生哈希，错误密码不通过",async()=>{const salt=randomHex();const hash=await passwordHash("TestOnly!42",salt);assert.equal(hash.length,64);assert.equal(await verifyPassword("TestOnly!42",salt,hash),true);assert.equal(await verifyPassword("wrong",salt,hash),false);assert.notEqual(await passwordHash("TestOnly!42",randomHex()),hash);});
+test("签名会话拒绝篡改、过期、旧版本和其他密钥",async()=>{const secret=randomHex(),now=Date.now(),token=await makeSession(secret,2,now);assert.equal(await validSession(token,secret,2,now),true);assert.equal(await validSession(token.replace(/^2/,"3"),secret,3,now),false);assert.equal(await validSession(token,secret,3,now),false);assert.equal(await validSession(token,randomHex(),2,now),false);assert.equal(await validSession(token,secret,2,now+31*86400000),false);assert.equal(await validSession("invalid",secret,2,now),false);});
+test("密钥比较区分内容与长度",async()=>{assert.equal(await equalSecret("same","same"),true);assert.equal(await equalSecret("same","different"),false);assert.equal(await equalSecret("a","aa"),false);});

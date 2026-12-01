@@ -22,6 +22,7 @@ export function useStudy(userId:string) {
    while(pending.current.length) {
     const item=pending.current[0];
     const response=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)});
+    if(response.status===401){window.location.assign("/login");return;}
     const data=await response.json() as Bundle & {error?:string};
     if(!response.ok) {
       if(response.status===400) {pending.current.shift();setError(data.error || "记录发生冲突，已同步最新进度");continue;}
@@ -29,7 +30,8 @@ export function useStudy(userId:string) {
     }
     canonical.current=data;pending.current.shift();display();
    }
-   const response=await fetch("/api/study",{cache:"no-store"});const data=await response.json() as Bundle & {error?:string};
+   const response=await fetch("/api/study",{cache:"no-store"});if(response.status===401){window.location.assign("/login");return;}
+    const data=await response.json() as Bundle & {error?:string};
    if(!response.ok) throw new Error(data.error || "连接失败");
    canonical.current=data; display(); setStatus(pending.current.length?"等待保存":"已同步云端");
   } catch {setStatus(pending.current.length?"离线 · 待同步":"离线 · 本地缓存");}

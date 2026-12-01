@@ -3,7 +3,7 @@ import json, uuid, urllib.request, urllib.error, concurrent.futures
 BASE="http://127.0.0.1:5178"
 def request(path="/api/study",body=None,cookie=True,origin=None):
     headers={"Content-Type":"application/json"}
-    if cookie: headers["Cookie"]="__sites_local_auth=1"
+    if cookie: headers["Cookie"]=SESSION
     if origin: headers["Origin"]=origin
     req=urllib.request.Request(BASE+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
     try:
@@ -14,6 +14,10 @@ def request(path="/api/study",body=None,cookie=True,origin=None):
         except (ValueError,UnicodeError): data={"error":"非 JSON 错误响应"}
         return e.code,data
 def send(action,id=None):return request(body={"id":id or str(uuid.uuid4()),"action":action})
+# 使用本地独立测试密码，不使用或修改生产账户。
+login_req=urllib.request.Request(BASE+"/api/auth/login",data=json.dumps({"username":"admin","password":"LocalTestOnly!42"}).encode(),headers={"Content-Type":"application/json"})
+with urllib.request.urlopen(login_req,timeout=20) as login_response:
+    SESSION=login_response.headers["Set-Cookie"].split(";",1)[0]
 checks=0
 def check(ok,name):
     global checks
